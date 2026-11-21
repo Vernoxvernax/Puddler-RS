@@ -177,7 +177,11 @@ impl PuddlerSettings {
       } else {
         format!("{}", "Disabled".red())
       };
-      let glsl_shaders = self.glsl_shaders.join(", ");
+      let glsl_shaders = if self.glsl_shaders.is_empty() {
+        "None".to_string()
+      } else {
+        self.glsl_shaders.join(", ")
+      };
       let mpv_config_location = if let Some(path) = &self.mpv_config_location {
         path.to_string()
       } else {
@@ -246,7 +250,7 @@ impl PuddlerSettings {
               if text.is_empty() || text.starts_with("None") {
                 self.mpv_config_location = None;
               } else {
-                self.mpv_config_location = Some(text.trim().to_string());
+                self.mpv_config_location = Some(text.trim().trim_end_matches('/').to_string());
               }
             },
             _ => (),
