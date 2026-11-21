@@ -320,16 +320,23 @@ impl Player {
       APPNAME, video.title[0], config.media_center_type
     );
 
-    let mut mpv = Mpv::new().expect("Failed to create mpv handle!");
+    let mut mpv = Mpv::with_initializer(|init| {
+      if let Some(path) = &self.settings.mpv_config_location {
+        init.set_property("config-dir", path.clone())?;
+        init.set_property("config", true)?;
 
-    if let Some(path) = &self.settings.mpv_config_location {
-      mpv.set_property("config-dir", path.clone()).unwrap();
-      mpv.set_property("config", true).unwrap();
-    }
+        let input_conf = std::path::Path::new(path).join("input.conf");
+        if input_conf.exists() {
+          init.set_property("input-conf", input_conf.to_string_lossy().to_string())?;
+        }
+      }
 
-    mpv.set_property("input-default-bindings", "yes").unwrap();
-    mpv.set_property("input-vo-keyboard", "yes").unwrap();
-    mpv.set_property("osc", true).unwrap();
+      init.set_property("input-default-bindings", "yes")?;
+      init.set_property("input-vo-keyboard", "yes")?;
+      init.set_property("osc", true)?;
+      Ok(())
+    })
+    .expect("Failed to create mpv handle!");
 
     if self.settings.mpv_debug_log {
       mpv.set_property("log-file", "./mpv.log").unwrap();
